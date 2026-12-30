@@ -1,0 +1,340 @@
+{
+  "generated_at_utc": "2026-12-30T14:50:51Z",
+  "data_source": "calibrated_synthetic_benchmark",
+  "bundle_size_bytes": 122354,
+  "validation": {
+    "adoption_long_stay": {
+      "n_samples": 6000,
+      "n_rescuers": 426,
+      "positive_rate": 0.183,
+      "cv_scheme": "5-fold GroupKFold(RescuerID)",
+      "baselines": {
+        "dummy_prior": {
+          "roc_auc": 0.4674,
+          "pr_auc": 0.1714,
+          "brier": 0.1497,
+          "log_loss": 0.4765
+        },
+        "logistic_regression": {
+          "roc_auc": 0.7541,
+          "pr_auc": 0.4461,
+          "brier": 0.1278,
+          "log_loss": 0.4092,
+          "ece": 0.00787
+        },
+        "lgbm_raw": {
+          "roc_auc": 0.7552,
+          "pr_auc": 0.4299,
+          "brier": 0.1289,
+          "log_loss": 0.4115,
+          "ece": 0.01585
+        },
+        "lgbm_platt_calibrated": {
+          "roc_auc": 0.7552,
+          "pr_auc": 0.4299,
+          "brier": 0.1285,
+          "log_loss": 0.4101,
+          "ece": 0.00343
+        }
+      },
+      "max_export_parity_error": 1.78e-06,
+      "subgroups": [
+        {
+          "group": "Dogs",
+          "count": 3212,
+          "long_stay_rate": 0.2098,
+          "roc_auc": 0.7462,
+          "brier": 0.1419,
+          "ece": 0.00962
+        },
+        {
+          "group": "Cats",
+          "count": 2788,
+          "long_stay_rate": 0.1521,
+          "roc_auc": 0.758,
+          "brier": 0.113,
+          "ece": 0.00959
+        },
+        {
+          "group": "Young (<=6m)",
+          "count": 3298,
+          "long_stay_rate": 0.1073,
+          "roc_auc": 0.7153,
+          "brier": 0.0889,
+          "ece": 0.00522
+        },
+        {
+          "group": "Adult (7-36m)",
+          "count": 2290,
+          "long_stay_rate": 0.2362,
+          "roc_auc": 0.6846,
+          "brier": 0.165,
+          "ece": 0.01254
+        },
+        {
+          "group": "Senior (>36m)",
+          "count": 412,
+          "long_stay_rate": 0.4927,
+          "roc_auc": 0.6044,
+          "brier": 0.2427,
+          "ece": 0.04642
+        },
+        {
+          "group": "No Adoption Fee",
+          "count": 5014,
+          "long_stay_rate": 0.1733,
+          "roc_auc": 0.7482,
+          "brier": 0.1251,
+          "ece": 0.00514
+        },
+        {
+          "group": "Paid Fee (>RM0)",
+          "count": 986,
+          "long_stay_rate": 0.2323,
+          "roc_auc": 0.7752,
+          "brier": 0.1459,
+          "ece": 0.01828
+        },
+        {
+          "group": "Klang Valley",
+          "count": 4613,
+          "long_stay_rate": 0.1736,
+          "roc_auc": 0.7508,
+          "brier": 0.1249,
+          "ece": 0.00709
+        },
+        {
+          "group": "Outside KV",
+          "count": 1387,
+          "long_stay_rate": 0.2141,
+          "roc_auc": 0.7648,
+          "brier": 0.1405,
+          "ece": 0.01904
+        }
+      ],
+      "counterfactuals": [
+        {
+          "id": "vaccinate",
+          "label": "Core Vaccination Bundle",
+          "eligible_count": 3446,
+          "cost_myr": 45.0,
+          "avg_risk_reduction_pct": 4.14,
+          "avg_days_saved": 5.3,
+          "avg_boarding_saved_myr": 35.71
+        },
+        {
+          "id": "deworm",
+          "label": "Deworming & Tick/Flea Shield",
+          "eligible_count": 2626,
+          "cost_myr": 25.0,
+          "avg_risk_reduction_pct": 0.25,
+          "avg_days_saved": 0.3,
+          "avg_boarding_saved_myr": 2.13
+        },
+        {
+          "id": "sterilize",
+          "label": "Subsidized Spay / Neuter",
+          "eligible_count": 4643,
+          "cost_myr": 120.0,
+          "avg_risk_reduction_pct": 4.04,
+          "avg_days_saved": 5.2,
+          "avg_boarding_saved_myr": 34.91
+        },
+        {
+          "id": "photo_upgrade",
+          "label": "AI Photo Coach (+3 Clear Portraits)",
+          "eligible_count": 2373,
+          "cost_myr": 0.0,
+          "avg_risk_reduction_pct": 6.72,
+          "avg_days_saved": 8.6,
+          "avg_boarding_saved_myr": 57.99
+        },
+        {
+          "id": "story_upgrade",
+          "label": "Structured Care Bio Upgrade",
+          "eligible_count": 1884,
+          "cost_myr": 0.0,
+          "avg_risk_reduction_pct": 5.99,
+          "avg_days_saved": 7.7,
+          "avg_boarding_saved_myr": 52.0
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "Age",
+          "gain_share": 0.4118
+        },
+        {
+          "feature": "AgeLog",
+          "gain_share": 0.1233
+        },
+        {
+          "feature": "PhotoAmt",
+          "gain_share": 0.0739
+        },
+        {
+          "feature": "HealthSeverity",
+          "gain_share": 0.0582
+        },
+        {
+          "feature": "DescWords",
+          "gain_share": 0.054
+        },
+        {
+          "feature": "Fee",
+          "gain_share": 0.0463
+        },
+        {
+          "feature": "VaccinatedScore",
+          "gain_share": 0.0454
+        },
+        {
+          "feature": "SterilizedScore",
+          "gain_share": 0.0379
+        },
+        {
+          "feature": "IsMixedBreed",
+          "gain_share": 0.0284
+        },
+        {
+          "feature": "Type",
+          "gain_share": 0.028
+        }
+      ]
+    },
+    "pawpularity_cv": {
+      "n_samples": 1500,
+      "target_mean": 42.44,
+      "target_std": 14.64,
+      "cv_scheme": "5-fold KFold",
+      "ablation": {
+        "mean_baseline": {
+          "rmse": 14.6507,
+          "mae": 11.7222,
+          "r2": -0.0011,
+          "spearman_rho": -0.053
+        },
+        "ridge_pixel_cv": {
+          "rmse": 10.0819,
+          "mae": 8.1095,
+          "r2": 0.526,
+          "spearman_rho": 0.7019
+        },
+        "lgbm_pixel_cv_browser": {
+          "rmse": 9.7808,
+          "mae": 7.8598,
+          "r2": 0.5538,
+          "spearman_rho": 0.7248
+        },
+        "lgbm_metadata_only": {
+          "rmse": 11.3511,
+          "mae": 9.1487,
+          "r2": 0.3991,
+          "spearman_rho": 0.5897
+        },
+        "lgbm_pixel_cv_plus_meta": {
+          "rmse": 9.577,
+          "mae": 7.7061,
+          "r2": 0.5722,
+          "spearman_rho": 0.7386
+        }
+      },
+      "max_export_parity_error": 5.4e-06,
+      "top_features": [
+        {
+          "feature": "center_sharpness_ratio",
+          "gain_share": 0.4333
+        },
+        {
+          "feature": "shadow_clip_ratio",
+          "gain_share": 0.2021
+        },
+        {
+          "feature": "laplacian_sharpness",
+          "gain_share": 0.1059
+        },
+        {
+          "feature": "center_contrast_saliency",
+          "gain_share": 0.051
+        },
+        {
+          "feature": "border_uniformity_collage",
+          "gain_share": 0.0376
+        },
+        {
+          "feature": "bg_clutter_entropy",
+          "gain_share": 0.0375
+        },
+        {
+          "feature": "aspect_deviation",
+          "gain_share": 0.0256
+        },
+        {
+          "feature": "sat_std",
+          "gain_share": 0.0255
+        },
+        {
+          "feature": "luma_mean",
+          "gain_share": 0.0251
+        },
+        {
+          "feature": "edge_density",
+          "gain_share": 0.0209
+        }
+      ]
+    },
+    "anti_abuse_guard": {
+      "n_samples": 4500,
+      "abuse_rate": 0.218,
+      "cv_scheme": "5-fold StratifiedKFold",
+      "baselines": {
+        "static_velocity_rule": {
+          "roc_auc": 0.822,
+          "pr_auc": 0.6509
+        },
+        "isolation_forest_unsupervised": {
+          "roc_auc": 0.9883,
+          "pr_auc": 0.9648
+        },
+        "lgbm_fraud_guard": {
+          "roc_auc": 0.9997,
+          "pr_auc": 0.9988,
+          "decision_threshold_1pct_fpr": 0.0683,
+          "recall_at_1pct_fpr": 0.999,
+          "actual_fpr": 0.0102
+        }
+      },
+      "archetype_recall": {
+        "click_bot": 1.0,
+        "low_jitter_script": 1.0,
+        "dhash_photo_farm": 1.0,
+        "multi_account_burst": 0.9947
+      },
+      "sponsor_pool_simulation": {
+        "pool_budget_myr": 5000.0,
+        "unguarded_leakage_pct": 30.0,
+        "guarded_leakage_pct": 0.03,
+        "sponsor_budget_saved_myr": 1498.5
+      },
+      "max_export_parity_error": 8e-07
+    }
+  },
+  "economics_baseline_1k_mau": {
+    "mau_unit": 1000,
+    "usd_to_myr": 4.45,
+    "gross_pawcard_myr": 288.0,
+    "gross_micro_sponsor_myr": 1320.0,
+    "gross_sponsor_match_myr": 419.87,
+    "gross_total_myr": 2027.87,
+    "payment_fees_myr": 24.12,
+    "net_distributable_myr": 2003.75,
+    "net_distributable_usd": 450.28,
+    "shelter_payout_myr": 1703.19,
+    "platform_ops_myr": 300.56,
+    "hosting_cost_usd_per_1k_mau": 0.0,
+    "inference_cost_usd_per_1k_mau": 0.0,
+    "total_infra_cost_usd_per_1k_mau": 0.0,
+    "total_infra_cost_myr_per_1k_mau": 0.0,
+    "infra_cost_pct_of_raised": 0.0
+  }
+}
