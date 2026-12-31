@@ -40,12 +40,14 @@ def build_kaggle_notebook(repo_root: Path, output_path: Path) -> None:
     loader_code = (src_dir / "data_loader.py").read_text(encoding="utf-8")
     pipe_code = (src_dir / "pipeline.py").read_text(encoding="utf-8")
 
-    # Convert relative imports (including multi-line blocks) to flat standalone cells
+    # Convert relative imports (including multi-line blocks) and strip CLI __main__ guards
     def _flatten(code: str) -> str:
         lines = []
         skip_multiline = False
         for line in code.splitlines():
             stripped = line.strip()
+            if stripped.startswith('if __name__ == "__main__":') or stripped.startswith("if __name__ == '__main__':"):
+                break
             if skip_multiline:
                 if ")" in stripped:
                     skip_multiline = False
@@ -80,11 +82,14 @@ This self-contained, offline-compatible Kaggle Notebook trains and rigorously va
 import os
 from pathlib import Path
 
-KAGGLE_INPUT = Path('/kaggle/input/petfinder-ai-fur-good')
-print('Kaggle input directory exists:', KAGGLE_INPUT.exists())
-if KAGGLE_INPUT.exists():
-    for p in sorted(KAGGLE_INPUT.iterdir()):
-        print(' -', p.name)
+KAGGLE_ROOT = Path('/kaggle/input')
+print('/kaggle/input exists:', KAGGLE_ROOT.exists())
+if KAGGLE_ROOT.exists():
+    for dirpath, dirnames, filenames in os.walk(str(KAGGLE_ROOT), followlinks=True):
+        depth = len(Path(dirpath).relative_to(KAGGLE_ROOT).parts)
+        if depth <= 3:
+            csvs = [f for f in filenames if f.endswith('.csv')]
+            print('  ' * depth + f"- {dirpath} (dirs={len(dirnames)}, csvs={csvs[:5]})")
 """),
         _md_cell("## 1. Deterministic Pixel-Math CV Feature Extractor & 64-Bit Perceptual `dHash`"),
         _code_cell(_flatten(cv_code)),
@@ -98,18 +103,24 @@ if KAGGLE_INPUT.exists():
         _code_cell(_flatten(pipe_code)),
         _md_cell("## 6. Execute Full Pipeline & Inspect Validation Summary"),
         _code_cell("""
+from IPython.display import display, Image as IPyImage
+
 OUT_DIR = Path('/kaggle/working') if Path('/kaggle/working').exists() else Path('.')
 bundle_path = OUT_DIR / 'model_bundle.json'
 summary_path = OUT_DIR / 'validation_summary.json'
 chart_path = OUT_DIR / 'furlift_validation_dashboard.png'
 
 summary = run_pipeline(
-    data_dir=str(KAGGLE_INPUT) if KAGGLE_INPUT.exists() else None,
+    data_dir=str(KAGGLE_ROOT) if KAGGLE_ROOT.exists() else None,
     bundle_out=bundle_path,
     summary_out=summary_path,
     chart_out=chart_path,
     max_paw_images=None,  # Full 9,912 photos on Kaggle CPU (~25-40s with 4 threads)
 )
+if KAGGLE_ROOT.exists():
+    assert summary['data_source'] == 'petfinder_official_kaggle_data', (
+        f"Expected official Kaggle data under /kaggle/input, got {summary['data_source']}"
+    )
 
 print('Data source used:', summary['data_source'])
 print(f"Exported browser model bundle size: {summary['bundle_size_bytes'] / 1024:.1f} KB")

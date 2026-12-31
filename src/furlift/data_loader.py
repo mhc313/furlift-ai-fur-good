@@ -101,7 +101,7 @@ def lexical_sentiment_score(text: str) -> float:
 
 
 def _find_kaggle_paths(data_dir: Optional[str] = None) -> Tuple[Optional[Path], Optional[Path]]:
-    """Locate official PetFinder Adoption Prediction and Pawpularity directories if present."""
+    """Locate official PetFinder Adoption Prediction and Pawpularity CSV files recursively (symlink-safe)."""
     candidates: List[Path] = []
     if data_dir:
         candidates.append(Path(data_dir))
@@ -109,48 +109,45 @@ def _find_kaggle_paths(data_dir: Optional[str] = None) -> Tuple[Optional[Path], 
     if env_dir:
         candidates.append(Path(env_dir))
     candidates.extend([
+        Path("/kaggle/input/competitions/petfinder-ai-fur-good"),
         Path("/kaggle/input/petfinder-ai-fur-good"),
         Path("/kaggle/input"),
     ])
 
-    adopt_dir: Optional[Path] = None
-    paw_dir: Optional[Path] = None
+    adopt_csv: Optional[Path] = None
+    paw_csv: Optional[Path] = None
 
     for root in candidates:
         if not root.exists():
             continue
-        for sub in (root / "petfinder-adoption-prediction", root):
-            if (sub / "train" / "train.csv").exists() or (sub / "train.csv").exists():
-                csv_cand = sub / "train" / "train.csv" if (sub / "train" / "train.csv").exists() else sub / "train.csv"
-                try:
-                    cols = set(pd.read_csv(csv_cand, nrows=2).columns)
-                    if "AdoptionSpeed" in cols and adopt_dir is None:
-                        adopt_dir = sub
-                except Exception:
-                    pass
-        for sub in (root / "petfinder-pawpularity-score", root):
-            csv_cand = sub / "train.csv"
-            if csv_cand.exists():
-                try:
-                    cols = set(pd.read_csv(csv_cand, nrows=2).columns)
-                    if "Pawpularity" in cols and paw_dir is None:
-                        paw_dir = sub
-                except Exception:
-                    pass
-    return adopt_dir, paw_dir
+        for dirpath, _dirnames, filenames in os.walk(str(root), followlinks=True):
+            if "train.csv" not in filenames:
+                continue
+            csv_cand = Path(dirpath) / "train.csv"
+            try:
+                cols = set(pd.read_csv(csv_cand, nrows=2).columns)
+            except Exception:
+                continue
+            if "AdoptionSpeed" in cols and adopt_csv is None:
+                adopt_csv = csv_cand
+            elif "Pawpularity" in cols and paw_csv is None:
+                paw_csv = csv_cand
+            if adopt_csv is not None and paw_csv is not None:
+                return adopt_csv, paw_csv
+    return adopt_csv, paw_csv
 
 
 def _map_status_score(series: pd.Series) -> pd.Series:
     return series.map({1: 1.0, 2: 0.0, 3: 0.5}).fillna(0.5).astype(np.float64)
 
 
-def _load_real_adoption_df(adopt_dir: Path) -> pd.DataFrame:
-    csv_path = adopt_dir / "train" / "train.csv"
-    if not csv_path.exists():
-        csv_path = adopt_dir / "train.csv"
-    raw = pd.read_csv(csv_path)
-
-    sent_dir = adopt_dir / "train_sentiment"
+def _load_real_adoption_df(adopt_csv: Path) -> pd.DataFrame:
+    raw = pd.read_csv(adopt_csv)
+    adopt_root = adopt_csv.parent.parent if adopt_csv.parent.name == "train" else adopt_csv.parent
+    sent_dir = adopt_root / "train_sentiment"
+    if not sent_dir.exists():
+        sent_dir = adopt_csv.parent / "train_sentiment"
+    print(f"[FurLift] Loaded official PetFinder Adoption CSV: {adopt_csv} ({len(raw)} rows, sentiment_dir_exists={sent_dir.exists()})")
     sent_scores: List[float] = []
     if sent_dir.exists():
         for pet_id, desc in zip(raw["PetID"].astype(str), raw["Description"].fillna("")):
@@ -198,24 +195,38 @@ def _load_real_adoption_df(adopt_dir: Path) -> pd.DataFrame:
     return df
 
 
-def _load_real_pawpularity_df(paw_dir: Path, max_images: Optional[int] = None) -> pd.DataFrame:
-    raw = pd.read_csv(paw_dir / "train.csv")
+def _load_real_pawpularity_df(paw_csv: Path, max_images: Optional[int] = None) -> pd.DataFrame:
+    raw = pd.read_csv(paw_csv)
     if max_images is not None and len(raw) > max_images:
         raw = raw.sample(n=max_images, random_state=42).reset_index(drop=True)
 
-    img_dir = paw_dir / "train"
+    paw_root = paw_csv.parent
+    sample_id = str(raw["Id"].iloc[0])
+    img_dir = paw_root / "train"
+    if not (img_dir / f"{sample_id}.jpg").exists():
+        # Symlink-safe search for the real image archive
+        for dirpath, _dirnames, filenames in os.walk(str(paw_root), followlinks=True):
+            if f"{sample_id}.jpg" in filenames:
+                img_dir = Path(dirpath)
+                break
+    print(f"[FurLift] Loaded official PetFinder Pawpularity CSV: {paw_csv} ({len(raw)} rows, img_dir={img_dir})")
 
-    def _extract_one(pet_id: str) -> Dict[str, float]:
+    found_count = 0
+
+    def _extract_one(pet_id: str) -> Tuple[Dict[str, float], int]:
         path = img_dir / f"{pet_id}.jpg"
         if path.exists():
             feats, _ = extract_cv_features_from_image(path)
-            return feats
-        return {k: 0.0 for k in CV_FEATURE_NAMES}
+            return feats, 1
+        return {k: 0.0 for k in CV_FEATURE_NAMES}, 0
 
     ids = raw["Id"].astype(str).tolist()
     with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as ex:
-        cv_rows = list(ex.map(_extract_one, ids))
+        results = list(ex.map(_extract_one, ids))
 
+    cv_rows = [r[0] for r in results]
+    found_count = sum(r[1] for r in results)
+    print(f"[FurLift] Extracted 14 pixel-CV features from {found_count}/{len(raw)} official Pawpularity JPG photos.")
     cv_df = pd.DataFrame(cv_rows)
     out = pd.concat([raw.reset_index(drop=True), cv_df], axis=1)
     return out
@@ -521,10 +532,10 @@ def load_all_datasets(
     max_paw_images: Optional[int] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, str]:
     """Load Adoption, Pawpularity, and Anti-Abuse datasets + provenance tag."""
-    adopt_dir, paw_dir = _find_kaggle_paths(data_dir)
-    if adopt_dir is not None and paw_dir is not None:
-        adoption_df = _load_real_adoption_df(adopt_dir)
-        paw_df = _load_real_pawpularity_df(paw_dir, max_images=max_paw_images)
+    adopt_csv, paw_csv = _find_kaggle_paths(data_dir)
+    if adopt_csv is not None and paw_csv is not None:
+        adoption_df = _load_real_adoption_df(adopt_csv)
+        paw_df = _load_real_pawpularity_df(paw_csv, max_images=max_paw_images)
         source_tag = "petfinder_official_kaggle_data"
     else:
         adoption_df = generate_benchmark_adoption_df(n_rows=6000, seed=42)

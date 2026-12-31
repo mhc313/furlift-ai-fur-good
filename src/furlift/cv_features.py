@@ -189,7 +189,8 @@ def load_rgb128_from_image(path_or_img: Union[str, Path, Image.Image]) -> Tuple[
         with Image.open(path_or_img) as opened:
             img = opened.convert("RGB")
     orig_w, orig_h = img.size
-    resized = img.resize((CV_GRID_SIZE, CV_GRID_SIZE), Image.Resampling.BILINEAR)
+    resample = getattr(Image, "Resampling", Image).BILINEAR
+    resized = img.resize((CV_GRID_SIZE, CV_GRID_SIZE), resample)
     return np.asarray(resized, dtype=np.uint8), orig_w, orig_h
 
 
