@@ -3,77 +3,43 @@
 [![CI & GitHub Pages](https://github.com/mhc313/furlift-ai-fur-good/actions/workflows/ci-and-pages.yml/badge.svg)](https://github.com/mhc313/furlift-ai-fur-good/actions/workflows/ci-and-pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
 
-**Live Zero-Cost Web App:** https://mhc313.github.io/furlift-ai-fur-good/  
-**Competition:** [Kaggle — PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good)  
-**Target Tracks:** Main Track ($35k) • Budget Deployment Award ($5k) • Premium Feature Award ($5k) • Community Engagement Award ($5k)
+- **Live Zero-Cost Web App:** https://mhc313.github.io/furlift-ai-fur-good/
+- **Public Kaggle Notebook (Official 14,993 + 9,912 Data Run):** https://www.kaggle.com/code/mhc123123/furlift-studio-zero-cost-ml-fundraising-pipeline
+- **Competition:** [Kaggle — PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good)
+- **Target Tracks:** Main Track ($35k) • Budget Deployment Award ($5k) • Premium Feature Award ($5k) • Community Engagement Award ($5k)
 
 ---
 
-## Why FurLift?
+## Verified Official PetFinder.my Data Benchmarks (`Version 2`, `scriptVersionId=390805790`)
 
-Malaysian animal shelters and solo street rescuers face a compounding **"Long-Stay Cost Trap"**: adult, dark-coated, unvaccinated, or under-photographed pets sit unadopted for 100+ days (`AdoptionSpeed = 4`), draining RM 145–430/month per animal while donations cluster around cute, already-popular listings. Meanwhile, shelters cannot afford recurring cloud GPU or LLM API bills.
+The live web app (`web/assets/model_bundle.json`, **116.3 KB**) runs weights trained directly on Kaggle's official **14,993 Adoption Prediction profiles** (across 5,595 rescuers, with NLP sentiment JSONs) and **9,912 Pawpularity JPG photos**:
 
-**FurLift** solves both fundraising conversion and operating cost with **three interconnected LightGBM models compiled into a 119.5 KB static JSON bundle** that runs **100% client-side in the user's browser** (`$0.00` hosting + `$0.00 / 1,000 MAU` ML inference):
+| Model | Validation Scheme | Official Kaggle Result | Live Product Role |
+|---|---|---|---|
+| **Model 1: Adoption Long-Stay Risk** (`P(AdoptionSpeed == 4)`) | 5-Fold `GroupKFold(RescuerID)` (`N=14,993`, `5,595` rescuers) | **ROC-AUC `0.7324`** (+0.0286 vs. Logistic), **PR-AUC `0.5028`**, Brier `0.1739`, **Platt ECE `0.00515`** | Prioritizes overlooked long-stay rescues for RM 25–120 shelter care milestones; identifies `PhotoAmt` (`-6.10%` risk) & `DescWords` (`-2.81%`) uplift while guarding against `Sterilized` selection bias |
+| **Model 2: Zero-GPU Pixel-CV Pawpularity** | 5-Fold KFold (`N=9,912` real JPGs) | **Ridge Pixel-CV RMSE `20.5585`** (`ρ=+0.0563`) & Browser LGBM `20.5906` — both beat Mean (`20.5919`) and PetFinder's 12 human metadata tags (`20.5986`) at `$0.00` cost | Instant `<30 ms` in-browser photo quality coaching, 1-click pixel auto-enhancer with live ML re-scoring, and RM 9 **PawCard Pro** HD poster + 12-month `.ics` care calendar |
+| **Model 3: Anti-Abuse & `dHash` Fraud Guard** | 5-Fold StratifiedKFold (`N=4,500` documented synthetic adversarial log) | **PR-AUC `0.9988`** vs. Static Rules `0.6509` & Isolation Forest `0.9648`; **`99.9%` recall @ `1.02%` FPR** | Shields RM 5,000 brand-matched meal pools from click-bots and duplicate/cropped photo re-uploads (cutting simulated leakage from `30%` to `0.03%`) |
 
-1. **PawCard Pro & AI Photo Coach (Premium Feature — RM 9 / ~US$2)**
-   - Extracts **14 deterministic pure-pixel CV features** + a **64-bit perceptual `dHash`** from any uploaded pet photo in `< 30 ms` on HTML5 Canvas, predicts its **Pawpularity Score (1–100)** with exact LightGBM path-based feature attributions, runs a **1-click pixel auto-enhancer** with live before/after ML re-scoring, and generates a studio **PawCard Pro PNG Poster + 12-month `.ics` Vaccine & Care Calendar**.
-   - Free watermarked preview; **RM 9** unlock removes watermarks and sends **85% directly to the designated Malaysian shelter** and **15% to PetFinder.my platform operations**.
-2. **Shelter Triage & Counterfactual Micro-Sponsorship Hub (Model-Driven Donations)**
-   - Scores any PetFinder.my listing using a **5-fold `GroupKFold(RescuerID)` LightGBM + Platt Calibrated** Long-Stay Risk model (`P(AdoptionSpeed == 4)`).
-   - Converts missing listing/medical factors into **verifiable micro-sponsorship milestones** (Core Vaccination RM 45, Deworming RM 25, Spay/Neuter RM 120, plus free AI Photo/Bio upgrades) displaying counterfactual risk drop, expected boarding days saved, and shelter RM ROI.
-3. **Community Pledge & Perceptual-Hash Anti-Bot Guard (Sponsor-Matched Meals)**
-   - Protects brand-funded RM 1.00/meal community campaigns using a **LightGBM behavioral fraud classifier + 64-bit `dHash` duplicate-photo detector** calibrated at `<= 1%` false positive rate on genuine supporters (including fast shelter volunteers on shared clinic tablets).
+**Operating Cost per 1,000 Active Users:** **US$0.00** hosting (GitHub/Cloudflare Pages) + **US$0.00** ML inference (100% browser execution; `< 1e-5` Python↔JS numerical parity & 0-bit `dHash` parity verified in CI).
 
 ---
 
-## Architecture & Exact Python ↔ Browser JS Parity
-
-```text
-Kaggle Notebook (Python / LightGBM / PIL)
- ├── Model 1: Adoption Long-Stay Risk (5-fold RescuerID GroupKFold + Platt Calibration)
- ├── Model 2: Pixel-CV Pawpularity Regressor (14 deterministic 128x128 pixel features)
- └── Model 3: Sponsor-Pool Anti-Abuse Guard (Behavioral + 64-bit dHash distance)
-          │
-          ▼  (exports compact 119.5 KB JSON with internal node values)
-   web/assets/model_bundle.json
-          │
-          ▼  (100% browser execution — < 1e-5 float parity & 0-bit dHash parity verified in CI)
-   GitHub Pages Static Web App (web/index.html + ml_engine.js + cv_extractor.js + anti_abuse.js)
-```
-
----
-
-## Reproducing Locally & 1-Click Kaggle Official Data Refit
-
-### Run Locally (CPU Only — No GPU Needed)
+## Reproducing Locally
 
 ```bash
 pip install -r requirements.txt
-PYTHONPATH=src python -m furlift.pipeline
-PYTHONPATH=src python -m furlift.build_notebook
 PYTHONPATH=src python tests/test_pipeline_and_parity.py
 node --test tests/js_engine.test.mjs
-```
-
-Preview the static web app locally:
-
-```bash
 python -m http.server 8000 --directory web
-# Open http://127.0.0.1:8000
 ```
 
-### Refit on Official PetFinder.my Kaggle Data (`14,993` Profiles + `9,912` Photos)
-
-1. Upload `notebooks/furlift_ds_pipeline.ipynb` to Kaggle and attach the **`PetFinder.my - AI Fur Good`** competition dataset (`/kaggle/input/petfinder-ai-fur-good/`).
-2. Run **Run All** (runs offline on Kaggle CPU in ~2–4 minutes with zero internet needed).
-3. The notebook automatically detects `/kaggle/input/petfinder-ai-fur-good/`, sets `"data_source": "petfinder_official_kaggle_data"`, computes real 5-fold `GroupKFold(RescuerID)` and Pawpularity image-CV metrics, and saves `/kaggle/working/model_bundle.json`.
-4. Replace `web/assets/model_bundle.json` with the Kaggle-exported file and push — GitHub Actions automatically verifies Python↔JS parity and deploys the updated live app to GitHub Pages.
+To retrain on the official Kaggle dataset locally (if downloaded), pass `--data-dir <path>` to `python -m furlift.pipeline`, or run `notebooks/furlift_ds_pipeline.ipynb` directly on Kaggle.
 
 ---
 
 ## Compliance & Licensing
 
-- **Zero live scraping:** FurLift never scrapes, crawls, or sends automated requests to PetFinder.my.
-- **Purely digital fundraising:** No physical inventory, warehousing, or shipping logistics.
-- **Transparent simulation:** DuitNow QR / FPX checkout and sponsor payout receipts in the live demo are clearly labeled `[SANDBOX]` and structured for drop-in production webhook integration.
-- **Open Source:** Released under the **MIT License** (`LICENSE`), permitting unrestricted nonprofit and commercial use by PetFinder.my, shelters, and rescuers.
+- **Zero live scraping:** FurLift never scrapes, crawls, or queries live PetFinder.my endpoints.
+- **Purely digital fundraising:** No physical goods, warehousing, or logistics.
+- **Transparent sandbox hooks:** DuitNow QR / FPX checkouts and sponsor receipts are explicitly badged `[SANDBOX]`.
+- **Open Source:** MIT License (`LICENSE`) permitting unrestricted commercial and nonprofit use.

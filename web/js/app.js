@@ -271,30 +271,61 @@ function recomputeTriage() {
     return;
   }
 
-  $("cf-cards").innerHTML = res.interventions
-    .map((c) => {
-      const costBadge = c.costMyr > 0 ? `<span class="badge badge-amber">Sponsor RM ${c.costMyr.toFixed(0)}</span>` : `<span class="badge badge-teal">Free AI Action (RM 0)</span>`;
-      const roiText = c.roiMultiple !== null ? ` • <strong>${c.roiMultiple.toFixed(1)}× boarding ROI</strong>` : "";
-      const impactSign = c.riskDropPct >= 0 ? `−${c.riskDropPct.toFixed(1)}%` : `+${Math.abs(c.riskDropPct).toFixed(1)}%`;
-      return `
-        <div class="cf-card">
-          <div class="cf-top">
-            <strong>${c.label}</strong>
-            ${costBadge}
-          </div>
-          <p class="muted" style="margin: 5px 0 8px;">${c.description}</p>
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span style="font-size:13px;">
-              Long-Stay Risk: <strong>${impactSign}</strong> • Est. <strong>${c.daysSaved.toFixed(1)} days</strong> saved (~RM ${c.boardingSavedMyr.toFixed(0)})${roiText}
-            </span>
-            <button class="btn btn-sm ${c.costMyr > 0 ? "btn-primary" : "btn-teal"}" data-apply-cf="${c.id}" data-cost="${c.costMyr}" data-label="${c.label}">
-              ${c.costMyr > 0 ? `Fund RM ${c.costMyr.toFixed(0)} (Sandbox)` : "Apply Free Upgrade"}
-            </button>
-          </div>
+  const listingLevers = res.interventions.filter((c) => c.id === "photo_upgrade" || c.id === "story_upgrade");
+  const vetMilestones = res.interventions.filter((c) => c.id !== "photo_upgrade" && c.id !== "story_upgrade");
+  const urgencyTier = res.baseProb >= 0.42 ? "HIGH URGENCY" : res.baseProb >= 0.24 ? "MODERATE PRIORITY" : "STANDARD CARE";
+  const urgencyBadgeCls = res.baseProb >= 0.42 ? "badge-danger" : res.baseProb >= 0.24 ? "badge-amber" : "badge-teal";
+
+  const renderListingCard = (c) => {
+    const impactText = c.riskDropPct > 0
+      ? `Long-Stay Risk: <strong>−${c.riskDropPct.toFixed(1)}%</strong> • Est. <strong>${c.daysSaved.toFixed(1)} days</strong> saved (~RM ${c.boardingSavedMyr.toFixed(0)})`
+      : `Listing quality upgrade (observational delta: ${c.riskDropPct.toFixed(1)}%)`;
+    return `
+      <div class="cf-card">
+        <div class="cf-top">
+          <strong>${c.label}</strong>
+          <span class="badge badge-teal">Free Listing Uplift (RM 0)</span>
         </div>
-      `;
-    })
-    .join("");
+        <p class="muted" style="margin: 5px 0 8px;">${c.description}</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:13px;">${impactText}</span>
+          <button class="btn btn-sm btn-teal" data-apply-cf="${c.id}" data-cost="0" data-label="${c.label}">
+            Apply Free Upgrade
+          </button>
+        </div>
+      </div>
+    `;
+  };
+
+  const renderVetCard = (c) => {
+    const monthlyPct = Math.round((c.costMyr / Math.max(1, res.monthlyCareMyr)) * 100);
+    return `
+      <div class="cf-card">
+        <div class="cf-top">
+          <strong>${c.label}</strong>
+          <span class="badge ${urgencyBadgeCls}">${urgencyTier} • Sponsor RM ${c.costMyr.toFixed(0)}</span>
+        </div>
+        <p class="muted" style="margin: 5px 0 8px;">${c.description}</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:13px;">
+            Covers essential shelter care (~${monthlyPct}% of RM ${res.monthlyCareMyr.toFixed(0)}/mo board) • <strong>85% direct to shelter</strong>
+          </span>
+          <button class="btn btn-sm btn-primary" data-apply-cf="${c.id}" data-cost="${c.costMyr}" data-label="${c.label}">
+            Fund RM ${c.costMyr.toFixed(0)} (Sandbox)
+          </button>
+        </div>
+      </div>
+    `;
+  };
+
+  $("cf-cards").innerHTML = `
+    ${listingLevers.length ? `<div class="muted" style="font-weight:700; margin-bottom:6px;">A. Model-Verified Listing Uplift Levers (Unconfounded)</div>${listingLevers.map(renderListingCard).join("")}` : ""}
+    ${vetMilestones.length ? `<div class="muted" style="font-weight:700; margin:12px 0 6px;">B. Urgency-Allocated Shelter &amp; Vet Micro-Sponsorships</div>${vetMilestones.map(renderVetCard).join("")}` : ""}
+    <div class="tip medium" style="margin-top:10px;">
+      <strong>Confounding Guardrail (Real 14,993-Row PetFinder.my Finding):</strong>
+      In historical PetFinder.my data, <code>Sterilized=Yes</code> correlates with longer stays (+10.6%) due to age/shelter-tenure selection bias (young puppies/kittens adopt fast before spay age, while long-stay adults are sterilized in care). FurLift therefore applies counterfactual risk drops only to unconfounded listing levers (<code>PhotoAmt</code>, <code>DescWords</code>) and uses calibrated Long-Stay Urgency to route veterinary micro-sponsorships honestly.
+    </div>
+  `;
 
   document.querySelectorAll("[data-apply-cf]").forEach((btn) => {
     btn.addEventListener("click", () => {

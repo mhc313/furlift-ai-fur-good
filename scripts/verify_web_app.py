@@ -64,12 +64,13 @@ def main() -> None:
             page.evaluate("window.scrollTo(0, 0)")
             page.screenshot(path=str(SHOT_DIR / "01_pawcard_photo_coach.png"), full_page=True)
 
-            # Tab 2: Verify Shelter Triage & Counterfactual Micro-Sponsorship live update
+            # Tab 2: Verify Shelter Triage & Counterfactual Listing Uplift + Vet Micro-Sponsorship
             page.click('[data-tab="tab-triage"]')
             before_risk = float(page.locator("#kpi-long-risk").inner_text().replace("%", ""))
-            page.locator('[data-apply-cf="vaccinate"]').click()
+            page.locator('[data-apply-cf="photo_upgrade"]').click()
             after_risk = float(page.locator("#kpi-long-risk").inner_text().replace("%", ""))
-            assert after_risk != before_risk, f"Expected live risk update, got {before_risk} -> {after_risk}"
+            assert after_risk < before_risk, f"Expected real photo_upgrade risk drop, got {before_risk} -> {after_risk}"
+            page.locator('[data-apply-cf="vaccinate"]').click()
             assert "SANDBOX DUITNOW" in page.locator("#sponsorship-receipt").inner_text()
             page.evaluate("window.scrollTo(0, 0)")
             page.screenshot(path=str(SHOT_DIR / "02_shelter_triage_sponsorship.png"), full_page=True)
