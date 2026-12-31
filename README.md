@@ -4,6 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
 
 - **Live Zero-Cost Web App:** https://mhc313.github.io/furlift-ai-fur-good/
+- **Walkthrough Demo Video (2:32):** https://youtu.be/6tGTz38-nZo
 - **Public Kaggle Notebook (Official 14,993 + 9,912 Data Run):** https://www.kaggle.com/code/mhc123123/furlift-studio-zero-cost-ml-fundraising-pipeline
 - **Competition:** [Kaggle — PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good)
 - **Target Tracks:** Main Track ($35k) • Budget Deployment Award ($5k) • Premium Feature Award ($5k) • Community Engagement Award ($5k)

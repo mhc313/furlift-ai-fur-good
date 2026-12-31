@@ -3,7 +3,7 @@
 **Live Working Demo:** https://mhc313.github.io/furlift-ai-fur-good/  
 **Public Source Code (MIT License):** https://github.com/mhc313/furlift-ai-fur-good  
 **Public Kaggle Notebook (Version 2 — Official Data):** https://www.kaggle.com/code/mhc123123/furlift-studio-zero-cost-ml-fundraising-pipeline  
-**Demo Video (<= 3 min):** _[Insert unlisted/public YouTube link before final submission]_
+**Demo Video (2:32 Walkthrough):** https://youtu.be/6tGTz38-nZo
 
 ---
 
