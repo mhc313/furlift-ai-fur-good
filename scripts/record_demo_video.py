@@ -119,7 +119,7 @@ def create_cover_image(out_path: Path) -> None:
     try:
         f_title = ImageFont.truetype("C:/Windows/Fonts/georgiab.ttf", 56)
         f_sub = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 25)
-        f_kpi = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 32)
+        f_kpi = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 28)
         f_lbl = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 19)
     except Exception:
         f_title = f_sub = f_kpi = f_lbl = ImageFont.load_default()
@@ -135,7 +135,7 @@ def create_cover_image(out_path: Path) -> None:
     kpis = [
         ("$0.00 / 1k MAU", "Hosting & ML Inference", (31, 106, 98)),
         ("116.3 KB Bundle", "3 Official LightGBM Models", (201, 91, 60)),
-        ("0.7324 AUC / 0.005 ECE", "14,993 Real PetFinder Rows", (30, 41, 59)),
+        ("0.732 AUC • 0.005 ECE", "14,993 Real PetFinder Rows", (30, 41, 59)),
         ("99.9% Fraud Recall", "64-bit dHash @ <=1% FPR", (31, 106, 98)),
     ]
     for i, (val, lbl, col) in enumerate(kpis):
